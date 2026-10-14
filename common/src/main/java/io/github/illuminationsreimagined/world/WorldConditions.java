@@ -18,6 +18,7 @@
  */
 package io.github.illuminationsreimagined.world;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import io.github.illuminationsreimagined.config.SeasonalMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -56,7 +57,7 @@ public final class WorldConditions {
             if (level.dimensionType().hasFixedTime()) {
                 night = level.dimension() == Level.NETHER;
             } else {
-                float angle = skyAngle(level.getOverworldClockTime());
+                float angle = skyAngle(Compat.timeOfDay(level));
                 night = angle >= 0.25965086F && angle <= 0.7403491F;
             }
         }

@@ -18,10 +18,9 @@
  */
 package io.github.illuminationsreimagined.world;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import io.github.illuminationsreimagined.config.SpawnRate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
@@ -162,6 +161,6 @@ public enum BiomeGroup {
     }
 
     private static TagKey<Biome> conventionTag(String path) {
-        return TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", path));
+        return Compat.biomeTag("c", path);
     }
 }

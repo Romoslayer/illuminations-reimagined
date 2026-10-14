@@ -70,7 +70,7 @@ public class SpiritParticleGroup extends ParticleGroup<WanderingSpiritParticle> 
             poseStack.scale(-0.5F, -0.5F, 0.5F);
             poseStack.translate(0.0F, -1.0F, 0.0F);
             int color = ARGB.colorFromFloat(particle.renderAlpha(), 1.0F, 1.0F, 1.0F);
-            RenderType renderType = particle.glowingModel() ? RenderTypes.entityTranslucentEmissive(particle.skin()) : RenderTypes.entityTranslucent(particle.skin());
+            RenderType renderType = particle.glowingModel() ? RenderTypes.entityTranslucentEmissive(Sprites.skin(particle.skin())) : RenderTypes.entityTranslucent(Sprites.skin(particle.skin()));
             entries.add(new Entry(poseStack, renderType, color));
         }
         return new State(entries);
@@ -89,8 +89,5 @@ public class SpiritParticleGroup extends ParticleGroup<WanderingSpiritParticle> 
             }
         }
     }
-
-    static float lerpDegrees(float partialTick, float from, float to) {
-        return from + Mth.wrapDegrees(to - from) * partialTick;
-    }
 }
+

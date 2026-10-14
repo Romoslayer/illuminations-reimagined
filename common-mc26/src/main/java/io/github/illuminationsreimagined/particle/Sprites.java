@@ -42,10 +42,10 @@ public final class Sprites {
     public static final Identifier[] CHORUS_PETAL = {id("chorus_petal_0"), id("chorus_petal_1"), id("chorus_petal_2")};
     public static final Identifier[] PRISMARINE_CRYSTAL = {id("prismarine_crystal_0"), id("prismarine_crystal_1"), id("prismarine_crystal_2")};
     public static final Identifier WISP_EMBER = id("wisp_ember");
-    // 3D spirit skins (32x32, see SpiritModel). These are entity textures, not particle-atlas sprites.
-    public static final Identifier WISP_SKIN = id("textures/entity/will_o_wisp.png");
-    public static final Identifier PUMPKIN_SPIRIT_SKIN = id("textures/entity/pumpkin_spirit.png");
-    public static final Identifier POLTERGEIST_SKIN = id("textures/entity/poltergeist.png");
+    // 3D spirit skins (32x32, see SpiritModel). These are entity textures, not particle-atlas sprites; skin() gives the ID.
+    public static final SpiritSkin WISP_SKIN = SpiritSkin.WILL_O_WISP;
+    public static final SpiritSkin PUMPKIN_SPIRIT_SKIN = SpiritSkin.PUMPKIN_SPIRIT;
+    public static final SpiritSkin POLTERGEIST_SKIN = SpiritSkin.POLTERGEIST;
 
     private Sprites() {
     }
@@ -67,8 +67,13 @@ public final class Sprites {
      * Whether a spirit skin texture exists. Spirits whose skin has not been added yet stay dormant instead of
      * rendering a missing texture.
      */
-    public static boolean isSkinAvailable(Identifier texture) {
-        return Minecraft.getInstance().getResourceManager().getResource(texture).isPresent();
+    public static boolean isSkinAvailable(SpiritSkin skin) {
+        return Minecraft.getInstance().getResourceManager().getResource(skin(skin)).isPresent();
+    }
+
+    /** The texture ID of a spirit skin. */
+    public static Identifier skin(SpiritSkin skin) {
+        return id(skin.texturePath());
     }
 
     private static Identifier id(String path) {

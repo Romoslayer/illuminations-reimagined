@@ -36,6 +36,7 @@ import java.nio.file.StandardCopyOption;
 public class ShaderPackClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        TestAudio.mute(context);
         String pack = System.getProperty("illuminations_reimagined.shaderPack", "");
         if (pack.isEmpty()) {
             return;

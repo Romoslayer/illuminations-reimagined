@@ -15,6 +15,9 @@
       "io.github.illuminationsreimagined.fabric.gametest.FireflyShotClientGameTest"
     ]
   },
+  "mixins": [
+    "illuminations_reimagined_gametest.mixins.json"
+  ],
   "depends": {
     "illuminations_reimagined": "*"
   }

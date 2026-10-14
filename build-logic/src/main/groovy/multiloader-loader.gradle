@@ -2,40 +2,34 @@ plugins {
     id 'multiloader-common'
 }
 
-configurations {
-    commonJava {
-        canBeResolved = true
-    }
-    commonResources {
-        canBeResolved = true
-    }
+// Every loader compiles the shared code itself, against its own Minecraft:
+//   common/src/main                  shared by every Minecraft version
+//   common-<generation>/src/main     the parts that differ between API generations (mc26, mc21, mc20)
+//   <loader>/src/<generation>        this loader's entry points and glue for that generation
+// The common project (26.x only) exists for unit tests and IDE support; nothing is taken from its build.
+sourceSets.main {
+    java.srcDir rootProject.file('common/src/main/java')
+    java.srcDir rootProject.file("common-${generation}/src/main/java")
+    java.srcDir "src/${generation}/java"
+    resources.srcDir "src/${generation}/resources"
 }
 
-dependencies {
-    compileOnly(project(':common')) {
-        def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-        attributes {
-            attribute(loaderAttribute, 'common')
-        }
-    }
-    commonJava(project(path: ':common', configuration: 'commonJava'))
-    commonResources(project(path: ':common', configuration: 'commonResources'))
-}
-
-tasks.named('compileJava', JavaCompile) {
-    dependsOn(configurations.commonJava)
-    source(configurations.commonJava)
-}
-
+// Shared assets, lang files and the mixin config. common's pack.mcmeta is only used on 26.x by Fabric and NeoForge;
+// 1.21.1 and 1.20.1 take theirs from common-<generation> (with that version's pack format, for every loader), and Forge
+// on 26.x ships its own.
+def ownPackMeta = project.name == 'forge' || generation != 'mc26'
 processResources {
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
+    from(rootProject.file('common/src/main/resources')) {
+        exclude(ownPackMeta ? ['pack.mcmeta'] : [])
+    }
+    from(rootProject.file("common-${generation}/src/main/resources"))
 }
 
-
-tasks.named('sourcesJar', Jar) {
-    dependsOn(configurations.commonJava)
-    from(configurations.commonJava)
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
+// A -PdevTest run leaves the dev test's mixin config in the processed resources (processResources never deletes
+// stale files) and can leave its classes in the compiled output, so keep both out of normal jars.
+if (!project.hasProperty('devTest')) {
+    tasks.matching { it.name in ['jar', 'sourcesJar'] }.configureEach {
+        exclude "${mod_id}.devtest.mixins.json"
+        exclude 'io/github/illuminationsreimagined/devtest/**'
+    }
 }

@@ -5,6 +5,12 @@ plugins {
 
 version = "${mod_version}+${minecraft_version}"
 
+// Older generations build into their own folder: they compile to other Java versions, and a shared output folder would
+// hand one generation's leftover classes to the next build (26.x keeps the plain build/ folder).
+if (generation != 'mc26') {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build/${generation}"))
+}
+
 base {
     archivesName = "${mod_id}-${project.name}"
 }
@@ -17,6 +23,7 @@ java {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = java_version as int
+    options.compilerArgs += ['-Xmaxerrs', '5000']
 }
 
 // Ship the license texts and attribution notice inside every jar (GPL-3.0 section 4/5 notices).
@@ -55,6 +62,7 @@ processResources {
             'fabric_minecraft_range'       : fabric_minecraft_range,
             'fabric_version'               : fabric_version,
             'fabric_loader_version'        : fabric_loader_version,
+            'fabric_loader_min'            : fabric_loader_min,
             'mod_name'                     : mod_name,
             'mod_author'                   : mod_author,
             'mod_id'                       : mod_id,
@@ -66,7 +74,11 @@ processResources {
             'forge_pack_format'            : forge_pack_format,
             'forge_pack_min_format'        : forge_pack_min_format,
             'credits'                      : credits,
-            'java_version'                 : java_version
+            'java_version'                 : java_version,
+            // The mixin config's compatibility level follows the Java version (Forge's own Mixin caps it, see forge/).
+            'mixin_compatibility'          : "JAVA_${java_version}",
+            // Mixins that only exist for some Minecraft generations (in common-<generation>), appended to the shared list.
+            'generation_mixins'            : generation == 'mc26' ? '' : ', "ParticleEngineMixin"'
     ]
 
     var jsonExpandProps = expandProps.collectEntries {

@@ -19,11 +19,9 @@
 package io.github.illuminationsreimagined.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -54,7 +52,7 @@ public abstract class WanderingSpiritParticle extends AmbientParticle {
     private static final float SIZE = 0.25F;
     private static final float HALF_SIZE = SIZE / 2.0F;
 
-    private final Identifier skin;
+    private final SpiritSkin skin;
     private float yaw;
     private float yawO;
     private float pitch;
@@ -81,7 +79,7 @@ public abstract class WanderingSpiritParticle extends AmbientParticle {
      * @param trailColor     starting colour of trail sparks (r, g, b)
      * @param trailColorStep per-tick change of the sparks' colour (r, g, b)
      */
-    protected WanderingSpiritParticle(ClientLevel level, double x, double y, double z, Identifier skin,
+    protected WanderingSpiritParticle(ClientLevel level, double x, double y, double z, SpiritSkin skin,
                                       float[] trailColor, float[] trailColorStep) {
         // The quad sprite is unused: spirits are drawn as 3D models by SpiritParticleGroup.
         super(level, x, y, z, Sprites.get(Sprites.WISP_EMBER));
@@ -103,11 +101,11 @@ public abstract class WanderingSpiritParticle extends AmbientParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return SpiritParticleGroup.RENDER_TYPE;
+    protected boolean drawsModel() {
+        return true;
     }
 
-    public Identifier skin() {
+    public SpiritSkin skin() {
         return this.skin;
     }
 
@@ -116,7 +114,7 @@ public abstract class WanderingSpiritParticle extends AmbientParticle {
     }
 
     float renderYaw(float partialTick) {
-        return SpiritParticleGroup.lerpDegrees(partialTick, this.yawO, this.yaw);
+        return this.yawO + Mth.wrapDegrees(this.yaw - this.yawO) * partialTick;
     }
 
     float renderPitch(float partialTick) {

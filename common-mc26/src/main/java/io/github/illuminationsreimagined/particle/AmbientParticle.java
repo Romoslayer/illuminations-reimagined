@@ -22,11 +22,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 import java.util.List;
 
@@ -101,9 +104,34 @@ public abstract class AmbientParticle extends SingleQuadParticle {
         return false;
     }
 
+    /** Spirits are drawn as 3D heads by {@link SpiritParticleGroup} instead of as a quad. */
+    protected boolean drawsModel() {
+        return false;
+    }
+
     @Override
     public ParticleRenderType getGroup() {
+        if (this.drawsModel()) {
+            return SpiritParticleGroup.RENDER_TYPE;
+        }
         return this.glows() ? GlowParticleGroup.RENDER_TYPE : super.getGroup();
+    }
+
+    /**
+     * Draws this particle's quad, as vanilla would. Particles override this to turn the quad (crystals lying flat) or
+     * add a second sprite (the fireflies' white centre); the same override serves every Minecraft version.
+     */
+    protected void drawQuads(QuadDrawer drawer, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
+        drawer.quad(rotation, x, y, z, this.getQuadSize(partialTickTime), this.sprite, this.alpha, this.rCol, this.gCol, this.bCol);
+    }
+
+    @Override
+    protected final void extractRotatedQuad(QuadParticleRenderState state, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
+        Layer layer = this.getLayer();
+        int light = this.getLightCoords(partialTickTime);
+        this.drawQuads((r, qx, qy, qz, size, sprite, alpha, red, green, blue) -> state.add(layer, qx, qy, qz, r.x, r.y, r.z, r.w, size,
+                        sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1(), ARGB.colorFromFloat(alpha, red, green, blue), light),
+                rotation, x, y, z, partialTickTime);
     }
 
     /**

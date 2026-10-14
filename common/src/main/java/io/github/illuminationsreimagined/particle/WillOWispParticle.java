@@ -18,6 +18,7 @@
  */
 package io.github.illuminationsreimagined.particle;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -59,7 +60,7 @@ public class WillOWispParticle extends WanderingSpiritParticle {
 
     @Override
     protected SoundEvent ambientSound() {
-        return SoundEvents.SOUL_ESCAPE.value();
+        return Compat.soulEscape();
     }
 
     @Override
@@ -74,7 +75,7 @@ public class WillOWispParticle extends WanderingSpiritParticle {
 
     @Override
     protected SoundEvent[] deathSounds() {
-        return new SoundEvent[]{SoundEvents.SOUL_ESCAPE.value(), SoundEvents.SOUL_SAND_BREAK};
+        return new SoundEvent[]{Compat.soulEscape(), SoundEvents.SOUL_SAND_BREAK};
     }
 
     @Override

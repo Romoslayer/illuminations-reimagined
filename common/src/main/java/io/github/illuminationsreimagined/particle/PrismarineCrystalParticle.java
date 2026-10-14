@@ -19,7 +19,6 @@
 package io.github.illuminationsreimagined.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -94,7 +93,7 @@ public class PrismarineCrystalParticle extends AmbientParticle {
     }
 
     @Override
-    protected void extractRotatedQuad(QuadParticleRenderState state, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
-        super.extractRotatedQuad(state, this.onGround ? LYING_FLAT : rotation, x, y + this.groundOffset, z, partialTickTime);
+    protected void drawQuads(QuadDrawer drawer, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
+        super.drawQuads(drawer, this.onGround ? LYING_FLAT : rotation, x, y + this.groundOffset, z, partialTickTime);
     }
 }

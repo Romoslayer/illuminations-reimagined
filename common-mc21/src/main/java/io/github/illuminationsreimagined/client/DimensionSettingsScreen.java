@@ -22,10 +22,9 @@ import io.github.illuminationsreimagined.config.IlluminationsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -39,23 +38,23 @@ import static io.github.illuminationsreimagined.client.ConfigOptions.key;
  * One switch per dimension: effects appear only in dimensions that are on. Lists the vanilla dimensions, every
  * dimension of the world or server the player is in (so modded ones appear), and any dimension already switched off.
  */
-public class DimensionSettingsScreen extends OptionsSubScreen {
+public class DimensionSettingsScreen extends ConfigSubScreen {
     public DimensionSettingsScreen(Screen lastScreen) {
-        super(lastScreen, Minecraft.getInstance().options, Component.translatable(key("dimensions.title")));
+        super(lastScreen, Component.translatable(key("dimensions.title")));
     }
 
     @Override
     protected void addOptions() {
         IlluminationsConfig config = IlluminationsConfig.get();
-        Set<Identifier> dimensions = new LinkedHashSet<>(List.of(
-                Level.OVERWORLD.identifier(), Level.NETHER.identifier(), Level.END.identifier()));
+        Set<ResourceLocation> dimensions = new LinkedHashSet<>(List.of(
+                Level.OVERWORLD.location(), Level.NETHER.location(), Level.END.location()));
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        List<Identifier> others = new ArrayList<>();
+        List<ResourceLocation> others = new ArrayList<>();
         if (connection != null) {
-            connection.levels().forEach(level -> others.add(level.identifier()));
+            connection.levels().forEach(level -> others.add(level.location()));
         }
         for (String id : config.disabledDimensions) {
-            Identifier identifier = Identifier.tryParse(id);
+            ResourceLocation identifier = ResourceLocation.tryParse(id);
             if (identifier != null) {
                 others.add(identifier);
             }
@@ -63,12 +62,12 @@ public class DimensionSettingsScreen extends OptionsSubScreen {
         others.sort(null);
         dimensions.addAll(others);
 
-        this.list.addHeader(Component.translatable(key("dimensions.header")));
+        this.headers.addHeader(Component.translatable(key("dimensions.header")));
         List<OptionInstance<?>> row = new ArrayList<>();
-        for (Identifier dimension : dimensions) {
+        for (ResourceLocation dimension : dimensions) {
             // The caption is the dimension's ID; it has no translation, so it is shown as written.
             row.add(OptionInstance.createBoolean(dimension.toString(), OptionInstance.noTooltip(),
-                    config.isDimensionEnabled(dimension), enabled -> config.setDimensionEnabled(dimension, enabled)));
+                    config.isDimensionEnabled(dimension.toString()), enabled -> config.setDimensionEnabled(dimension.toString(), enabled)));
             if (row.size() == 2) {
                 this.list.addSmall(row.toArray(OptionInstance<?>[]::new));
                 row.clear();

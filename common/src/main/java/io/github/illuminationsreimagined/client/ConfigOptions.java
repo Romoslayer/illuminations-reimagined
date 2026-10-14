@@ -23,6 +23,7 @@ import io.github.illuminationsreimagined.IlluminationsReimagined;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +50,7 @@ final class ConfigOptions {
     static OptionInstance<Integer> slider(String path, int min, int max, int value, IntFunction<Component> label, Consumer<Integer> setter) {
         return new OptionInstance<>(key(path), tooltip(path),
                 (caption, v) -> Options.genericValueLabel(caption, label.apply(v)),
-                new OptionInstance.IntRange(min, max), Math.clamp(value, min, max), setter::accept);
+                new OptionInstance.IntRange(min, max), Mth.clamp(value, min, max), setter::accept);
     }
 
     /** A cycle button over an enum; value names are translated as {@code config.<modid>.value.<name>}. */

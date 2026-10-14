@@ -1,7 +1,24 @@
+// 26.x and the older versions need two different Looms, and they are different Gradle plugins: 26.x is not
+// obfuscated and uses the modern "net.fabricmc.fabric-loom" (Mojang names built in, nothing remapped); 1.21.1 and
+// 1.20.1 are obfuscated and need the legacy "fabric-loom" with official Mojang mappings and a remapped jar. A plugins
+// block cannot branch, so the version and id are picked here.
+buildscript {
+    def mc = project.findProperty('mc') ?: '26.3'
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "net.fabricmc:fabric-loom:${mc.startsWith('26') ? '1.18.2' : '1.13.6'}"
+    }
+}
+
 plugins {
     id 'multiloader-loader'
-    id 'net.fabricmc.fabric-loom'
 }
+
+apply plugin: generation == 'mc26' ? 'net.fabricmc.fabric-loom' : 'fabric-loom'
 
 repositories {
     maven {
@@ -17,32 +34,72 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
-    // Optional integration: shows the config button in Mod Menu. Not bundled; works without Mod Menu installed.
-    compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
-
-    // Compatibility testing only (never published): -Pcompat=sodium or -Pcompat=iris adds them to dev runs and game tests.
     def compat = providers.gradleProperty('compat').getOrElse('')
-    if (compat == 'sodium' || compat == 'iris') {
-        localRuntime("maven.modrinth:sodium:${sodium_version}")
+    if (generation == 'mc26') {
+        implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+        implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+        // Optional integration: shows the config button in Mod Menu. Not bundled; works without Mod Menu installed.
+        compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
+        // Compatibility testing only (never published): -Pcompat=sodium or -Pcompat=iris adds them to dev runs and game tests.
+        if (compat == 'sodium' || compat == 'iris') {
+            localRuntime("maven.modrinth:sodium:${sodium_version}")
+        }
+        if (compat == 'iris') {
+            localRuntime("maven.modrinth:iris:${iris_version}")
+        }
+    } else {
+        // Obfuscated versions: official Mojang names, and mod dependencies go through the remapping configurations.
+        mappings loom.officialMojangMappings()
+        // -PtestFabricLoader=<v> / -PtestFabricApi=<v>: build and run against older versions, to check that the
+        // fabric_loader_min in versions/<mc>.properties really works (never for release jars).
+        modImplementation("net.fabricmc:fabric-loader:${providers.gradleProperty('testFabricLoader').getOrElse(fabric_loader_version)}")
+        modImplementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty('testFabricApi').getOrElse(fabric_version)}")
+        modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
+        if (compat == 'sodium' || compat == 'iris') {
+            modLocalRuntime("maven.modrinth:sodium:${sodium_version}")
+        }
+        if (compat == 'iris') {
+            modLocalRuntime("maven.modrinth:iris:${iris_version}")
+            // Iris bundles these, but dev runs don't load libraries nested in a remapped mod jar.
+            localRuntime('org.anarres:jcpp:1.4.14') { transitive = false }
+            localRuntime('io.github.douira:glsl-transformer:2.0.1') { transitive = false }
+            localRuntime('org.antlr:antlr4-runtime:4.13.1') { transitive = false }
+        }
     }
-    if (compat == 'iris') {
-        localRuntime("maven.modrinth:iris:${iris_version}")
+}
+
+// -PdevTest (1.21.1 / 1.20.1): the in-game dev test in devtest/ (scene, checks, screenshots), run in the background
+// (no focus, no mouse capture). Its code and mixins are compiled in only for that run: build release jars without it.
+def devTest = project.hasProperty('devTest') && generation != 'mc26'
+if (devTest) {
+    sourceSets.main.java.srcDir rootProject.file("devtest/${generation}/java")
+    sourceSets.main.resources.srcDir rootProject.file('devtest/resources')
+}
+processResources {
+    inputs.property('devTest', devTest)
+    if (devTest) {
+        filesMatching('fabric.mod.json') {
+            filter { it.replace('"mixins": [', '"mixins": [\n    "illuminations_reimagined.devtest.mixins.json",') }
+        }
     }
 }
 
 loom {
-    def aw = project(':common').file("src/main/resources/${mod_id}.classtweaker")
-    if (aw.exists()) {
-        accessWidenerPath.set(aw)
-    }
     runs {
         client {
             client()
             setConfigName('Fabric Client')
             ideConfigGenerated(true)
-            runDir('runs/client')
+            runDir(generation == 'mc26' ? 'runs/client' : "runs/client-${generation}")
+            if (devTest) {
+                vmArg '-Dilluminations_reimagined.devTest=true'
+                vmArg "-Dilluminations_reimagined.galleryDir=${layout.buildDirectory.dir('gallery').get().asFile.absolutePath}"
+                programArgs '--width', '1280', '--height', '720'
+            }
+            if (generation != 'mc26' && providers.gradleProperty('compat').isPresent()) {
+                // Sodium refuses dev runs' newer LWJGL with a pop-up error window (its check for issue 2561); skip it.
+                vmArg '-Dsodium.checks.issue2561=false'
+            }
         }
         // Client-only mod: no server run configuration.
         remove server
@@ -51,11 +108,10 @@ loom {
 
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'sourcesElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
-    configurations.named(variant) {
-        attributes {
-            attribute(loaderAttribute, 'fabric')
-        }
+// (matching, not named: the legacy Loom has no includeInternal configuration)
+configurations.matching { it.name in ['apiElements', 'runtimeElements', 'sourcesElements', 'includeInternal', 'modCompileClasspath'] }.configureEach {
+    attributes {
+        attribute(loaderAttribute, 'fabric')
     }
 }
 sourceSets.configureEach {
@@ -68,63 +124,73 @@ sourceSets.configureEach {
     }
 }
 
-// Automated in-game tests: ./gradlew :fabric:runClientGameTest
-// Launches the real client, creates a world and checks that every ambient effect spawns and cleans up correctly.
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "${mod_id}_gametest"
-        eula = true
-        enableGameTests = false
-        enableClientGameTests = true
-    }
-}
-
-// ./gradlew :fabric:runClientGameTest -Psurvey also runs the terrain survey (real worldgen, default settings).
-tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    if (project.hasProperty('survey')) {
-        systemProperty('illuminations_reimagined.survey', 'true')
-        systemProperty('illuminations_reimagined.profileSpawner', 'true') // the survey logs the spawner's cost
-        if (project.hasProperty('surveyStops')) {
-            systemProperty('illuminations_reimagined.surveyStops', project.property('surveyStops').toString())
+// The client game-test framework exists for 26.x only; older versions are checked with a dev preview run.
+if (generation == 'mc26') {
+    // Automated in-game tests: ./gradlew :fabric:runClientGameTest
+    // Launches the real client, creates a world and checks that every ambient effect spawns and cleans up correctly.
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "${mod_id}_gametest"
+            eula = true
+            enableGameTests = false
+            enableClientGameTests = true
         }
     }
-}
 
-// ./gradlew :fabric:runClientGameTest -Pgallery captures 1920x1080 gallery screenshots into fabric/build/gallery.
-tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    if (project.hasProperty('spiritPreview')) {
-        systemProperty('illuminations_reimagined.spiritPreview', 'true')
-        systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+    // Game-test clients stay in the background (owner's request): the window never takes focus (SDL versions read these;
+    // GLFW versions get a hint from the test mod's mixin) and the test mod's mixin stops the mouse being captured.
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        environment('SDL_WINDOW_ACTIVATE_WHEN_SHOWN', '0')
+        environment('SDL_WINDOW_ACTIVATE_WHEN_RAISED', '0')
     }
-    if (project.hasProperty('gallery')) {
-        systemProperty('illuminations_reimagined.gallery', 'true')
-        systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
-        if (project.hasProperty('galleryShots')) {
-            systemProperty('illuminations_reimagined.galleryShots', project.property('galleryShots').toString())
+
+    // ./gradlew :fabric:runClientGameTest -Psurvey also runs the terrain survey (real worldgen, default settings).
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        if (project.hasProperty('survey')) {
+            systemProperty('illuminations_reimagined.survey', 'true')
+            systemProperty('illuminations_reimagined.profileSpawner', 'true') // the survey logs the spawner's cost
+            if (project.hasProperty('surveyStops')) {
+                systemProperty('illuminations_reimagined.surveyStops', project.property('surveyStops').toString())
+            }
         }
     }
-}
 
-// ./gradlew :fabric:runClientGameTest -Pshowcase saves one screenshot of every effect to fabric/build/gallery/showcase.png.
-tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    if (project.hasProperty('showcase')) {
-        systemProperty('illuminations_reimagined.showcase', 'true')
-        systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+    // ./gradlew :fabric:runClientGameTest -Pgallery captures 1920x1080 gallery screenshots into fabric/build/gallery.
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        if (project.hasProperty('spiritPreview')) {
+            systemProperty('illuminations_reimagined.spiritPreview', 'true')
+            systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+        }
+        if (project.hasProperty('gallery')) {
+            systemProperty('illuminations_reimagined.gallery', 'true')
+            systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+            if (project.hasProperty('galleryShots')) {
+                systemProperty('illuminations_reimagined.galleryShots', project.property('galleryShots').toString())
+            }
+        }
     }
-}
 
-// ./gradlew :fabric:runClientGameTest -PfireflyShot saves firefly gallery shots to fabric/build/gallery/fireflies.
-tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    if (project.hasProperty('fireflyShot')) {
-        systemProperty('illuminations_reimagined.fireflyShot', 'true')
-        systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+    // ./gradlew :fabric:runClientGameTest -Pshowcase saves one screenshot of every effect to fabric/build/gallery/showcase.png.
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        if (project.hasProperty('showcase')) {
+            systemProperty('illuminations_reimagined.showcase', 'true')
+            systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+        }
     }
-}
 
-// ./gradlew :fabric:runClientGameTest -Pcompat=iris -PshaderPack=<path to zip> runs every test with that shader pack on.
-tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    if (project.hasProperty('shaderPack')) {
-        systemProperty('illuminations_reimagined.shaderPack', file(project.property('shaderPack').toString()).absolutePath)
+    // ./gradlew :fabric:runClientGameTest -PfireflyShot saves firefly gallery shots to fabric/build/gallery/fireflies.
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        if (project.hasProperty('fireflyShot')) {
+            systemProperty('illuminations_reimagined.fireflyShot', 'true')
+            systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+        }
+    }
+
+    // ./gradlew :fabric:runClientGameTest -Pcompat=iris -PshaderPack=<path to zip> runs every test with that shader pack on.
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        if (project.hasProperty('shaderPack')) {
+            systemProperty('illuminations_reimagined.shaderPack', file(project.property('shaderPack').toString()).absolutePath)
+        }
     }
 }

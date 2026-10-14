@@ -18,20 +18,17 @@
  */
 package io.github.illuminationsreimagined.particle;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import io.github.illuminationsreimagined.config.IlluminationsConfig;
 import io.github.illuminationsreimagined.world.WorldConditions;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.ARGB;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaternionf;
 
 import java.awt.Color;
@@ -77,7 +74,7 @@ public class FireflyParticle extends AmbientParticle {
         this.lifetime = 400 + this.random.nextInt(801);
         this.hasPhysics = true;
         this.alpha = 0.0F;
-        this.setColor(ARGB.redFloat(rgb), ARGB.greenFloat(rgb), ARGB.blueFloat(rgb));
+        this.setColor((rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F);
     }
 
     /** Creates a firefly coloured for its surroundings, honouring the rainbow and autumn options. */
@@ -179,7 +176,7 @@ public class FireflyParticle extends AmbientParticle {
             this.targetX = this.lightTarget.getX() + this.random.nextGaussian();
             this.targetY = this.lightTarget.getY() + this.random.nextGaussian();
             this.targetZ = this.lightTarget.getZ() + this.random.nextGaussian();
-            if (this.level.getBrightness(LightLayer.BLOCK, this.lightTarget.above()) > 0 && !this.level.isBrightOutside()) {
+            if (this.level.getBrightness(LightLayer.BLOCK, this.lightTarget.above()) > 0 && !Compat.isBrightOutside(this.level)) {
                 this.lightTarget = this.findMostLitBlockAround();
             } else {
                 this.lightTarget = null;
@@ -228,8 +225,7 @@ public class FireflyParticle extends AmbientParticle {
             return null;
         }
         Vec3 to = new Vec3(bestX + 0.5, bestY + 0.5, bestZ + 0.5);
-        BlockHitResult hit = this.level.clip(new ClipContext(new Vec3(this.x, this.y, this.z), to, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, CollisionContext.empty()));
+        BlockHitResult hit = this.level.clip(Compat.clipBlocks(new Vec3(this.x, this.y, this.z), to));
         if (hit.getType() != HitResult.Type.MISS && !hit.getBlockPos().equals(new BlockPos(bestX, bestY, bestZ))) {
             return null;
         }
@@ -237,21 +233,16 @@ public class FireflyParticle extends AmbientParticle {
     }
 
     @Override
-    protected void extractRotatedQuad(QuadParticleRenderState state, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
+    protected void drawQuads(QuadDrawer drawer, Quaternionf rotation, float x, float y, float z, float partialTickTime) {
         if (this.alpha <= 0.0F) {
             return;
         }
         float size = this.getQuadSize(partialTickTime);
-        int light = this.getLightCoords(partialTickTime);
         // Coloured halo.
-        state.add(this.getLayer(), x, y, z, rotation.x, rotation.y, rotation.z, rotation.w, size,
-                this.sprite.getU0(), this.sprite.getU1(), this.sprite.getV0(), this.sprite.getV1(),
-                ARGB.colorFromFloat(this.alpha, this.rCol, this.gCol, this.bCol), light);
+        drawer.quad(rotation, x, y, z, size, this.sprite, this.alpha, this.rCol, this.gCol, this.bCol);
         // White centre.
         if (this.coreAlpha > 0.0F) {
-            state.add(this.getLayer(), x, y, z, rotation.x, rotation.y, rotation.z, rotation.w, size,
-                    this.coreSprite.getU0(), this.coreSprite.getU1(), this.coreSprite.getV0(), this.coreSprite.getV1(),
-                    ARGB.colorFromFloat(this.coreAlpha, 1.0F, 1.0F, 1.0F), light);
+            drawer.quad(rotation, x, y, z, size, this.coreSprite, this.coreAlpha, 1.0F, 1.0F, 1.0F);
         }
     }
 }

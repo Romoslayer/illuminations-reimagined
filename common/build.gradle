@@ -14,6 +14,9 @@ neoForge {
     addModdingDependenciesTo(sourceSets.test)
 }
 
+// The shared sources plus their 26.x half (the loaders compile these themselves; this project hosts the unit tests).
+sourceSets.main.java.srcDir rootProject.file("common-mc26/src/main/java")
+
 dependencies {
     // Fabric and NeoForge both bundle Fabric Mixin, so it is safe to use it in common
     // If you need to update, check what version they are using to see what is compatible
@@ -34,22 +37,6 @@ tasks.named('test', Test) {
     // Minecraft's logger writes a logs/ folder into the working directory; keep it under build/.
     workingDir = layout.buildDirectory.dir('test-run').get().asFile
     doFirst { workingDir.mkdirs() }
-}
-
-configurations {
-    commonJava {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-    commonResources {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-}
-
-artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
 
 // Implement mcgradleconventions loader attribute

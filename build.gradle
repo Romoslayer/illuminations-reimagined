@@ -1,8 +1,7 @@
 plugins {
-    // https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml
-    id 'net.fabricmc.fabric-loom' version '1.18.2' apply false
-    // https://projects.neoforged.net/neoforged/moddevgradle
+    // https://projects.neoforged.net/neoforged/moddevgradle (also provides the "legacyforge" plugin for 1.20.1)
     id 'net.neoforged.moddev' version '2.0.148' apply false
     // https://plugins.gradle.org/plugin/net.minecraftforge.gradle
     id 'net.minecraftforge.gradle' version '7.0.40' apply false
+    // Fabric Loom is chosen per generation in fabric/build.gradle: 26.x and the older versions need different Looms.
 }

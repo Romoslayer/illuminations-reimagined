@@ -1,47 +1,115 @@
 plugins {
-    id 'multiloader-common'
-    id 'net.minecraftforge.gradle'
+    id 'multiloader-loader'
 }
 
-minecraft {
-    runs {
-        configureEach {
-            workingDir = layout.projectDirectory.dir('runs/client')
-            // Dev runs load classes from folders, so Mixin can't read the config from the jar manifest.
-            args "--mixin.config=${mod_id}.mixins.json"
+// ForgeGradle 7 builds Forge for 26.x and 1.21.1, but has no 1.20.1 support, and ForgeGradle 6 (which does) refuses to
+// run on Gradle 9. ModDevGradle's "legacyforge" plugin builds 1.20.1 Forge instead.
+apply plugin: generation == 'mc20' ? 'net.neoforged.moddev.legacyforge' : 'net.minecraftforge.gradle'
+
+// Automated test runs stay in the background: dev-only mixins stop the window taking focus and the mouse being
+// captured, and they are never part of a release jar or a normal runClient.
+//   26.x:            -PquickPlayWorld smoke tests and -PspiritPreview screenshots (src/devpreview-mc26)
+//   1.21.1 / 1.20.1: -PdevTest, the in-game dev test in devtest/ (makes its own world, checks, screenshots)
+def backgroundTestRun = generation == 'mc26' && (project.hasProperty('quickPlayWorld') || project.hasProperty('spiritPreview'))
+def devTest = project.hasProperty('devTest') && generation != 'mc26'
+def galleryDir = layout.buildDirectory.dir('gallery').get().asFile.absolutePath
+def runDirectory = file(generation == 'mc26' ? 'runs/client' : "runs/client-${generation}")
+
+if (generation == 'mc20') {
+    java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    legacyForge {
+        enable {
+            forgeVersion = forge_version
         }
-        // Client-only mod: no server run configuration.
-        register('client') {
-            // -PquickPlayWorld=<save name> joins that singleplayer world straight away (smoke testing).
-            if (project.hasProperty('quickPlayWorld')) {
-                args '--quickPlaySingleplayer', project.property('quickPlayWorld').toString()
-                systemProperty('illuminations_reimagined.debugCounts', 'true')
+        runs {
+            client {
+                client()
+                gameDirectory = runDirectory
+                if (devTest) {
+                    programArguments.addAll('--mixin.config', "${mod_id}.devtest.mixins.json", '--width', '1280', '--height', '720')
+                    systemProperty('illuminations_reimagined.devTest', 'true')
+                    systemProperty('illuminations_reimagined.galleryDir', galleryDir)
+                }
+            }
+        }
+        mods {
+            "${mod_id}" {
+                sourceSet sourceSets.main
             }
         }
     }
+    // 1.20.1 runs on SRG names, so the mixins need a refmap.
+    mixin {
+        add sourceSets.main, "${mod_id}.refmap.json"
+        config "${mod_id}.mixins.json"
+    }
+    dependencies {
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    }
+} else {
+    minecraft {
+        // 26.x is not obfuscated; 1.21.1 is, and is told to use the official (Mojang) names.
+        if (generation != 'mc26') {
+            mappings channel: 'official', version: minecraft_version
+        }
+        runs {
+            configureEach {
+                workingDir = runDirectory
+                // Dev runs load classes from folders, so Mixin can't read the config from the jar manifest.
+                args "--mixin.config=${mod_id}.mixins.json"
+            }
+            // Client-only mod: no server run configuration.
+            register('client') {
+                if (backgroundTestRun) {
+                    args "--mixin.config=${mod_id}.devpreview.mixins.json"
+                    // SDL-based versions (26.3) read these instead of the GLFW hint the mixin sets.
+                    environment('SDL_WINDOW_ACTIVATE_WHEN_SHOWN', '0')
+                    environment('SDL_WINDOW_ACTIVATE_WHEN_RAISED', '0')
+                }
+                // -PquickPlayWorld=<save name> joins that singleplayer world straight away (smoke testing).
+                if (project.hasProperty('quickPlayWorld')) {
+                    args '--quickPlaySingleplayer', project.property('quickPlayWorld').toString()
+                    systemProperty('illuminations_reimagined.debugCounts', 'true')
+                }
+                if (devTest) {
+                    args "--mixin.config=${mod_id}.devtest.mixins.json", '--width', '1280', '--height', '720'
+                    systemProperty('illuminations_reimagined.devTest', 'true')
+                    systemProperty('illuminations_reimagined.galleryDir', galleryDir)
+                }
+                // -PspiritPreview (with -PquickPlayWorld): screenshots of the effects and the settings screen, then quits.
+                if (project.hasProperty('spiritPreview')) {
+                    args '--width', '1280', '--height', '720'
+                    systemProperty('illuminations_reimagined.spiritPreview', 'true')
+                    systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+                }
+            }
+        }
+    }
+
+    repositories {
+        minecraft.mavenizer(it)
+        maven fg.forgeMaven
+        maven fg.minecraftLibsMaven
+        mavenCentral()
+    }
+
+    dependencies {
+        implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+    }
 }
 
-repositories {
-    minecraft.mavenizer(it)
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
-    mavenCentral()
+// Dev-only test code, compiled in only for test runs: build release jars without the test flags.
+if (backgroundTestRun) {
+    sourceSets.main.java.srcDir 'src/devpreview-mc26/java'
+    sourceSets.main.resources.srcDir 'src/devpreview/resources'
 }
-
-dependencies {
-    implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+if (devTest) {
+    sourceSets.main.java.srcDir rootProject.file("devtest/${generation}/java")
+    sourceSets.main.resources.srcDir rootProject.file('devtest/resources')
 }
-
-// The shared code comes straight from common/ (dev runs need everything compiled into this project's own folders).
-sourceSets.main.java.srcDir project(':common').file('src/main/java')
 
 processResources {
-    // Shared assets, lang and mixin config; Forge gets its own pack.mcmeta with this Minecraft version's formats.
-    // (multiloader-common fills in the ${...} values of pack.mcmeta, mods.toml and the mixin config.)
-    from(project(':common').file('src/main/resources')) {
-        exclude 'pack.mcmeta'
-    }
-    // Forge ships upstream Mixin 0.8.7, whose newest compatibility level is Java 21 (Fabric's and NeoForge's know 25).
+    // Forge ships upstream Mixin 0.8.x, which knows no compatibility level past Java 21 (Fabric's and NeoForge's know 25).
     filesMatching("${mod_id}.mixins.json") {
         filter { it.replace('"compatibilityLevel": "JAVA_25"', '"compatibilityLevel": "JAVA_21"') }
     }
@@ -60,6 +128,15 @@ def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', Strin
     configurations.named(variant) {
         attributes {
             attribute(loaderAttribute, 'forge')
+        }
+    }
+}
+
+// 1.20.1 runs on SRG names: the mixin config points at the refmap the mixin processor writes.
+if (generation == 'mc20') {
+    processResources {
+        filesMatching("${mod_id}.mixins.json") {
+            filter { it.replace('"package":', "\"refmap\": \"${mod_id}.refmap.json\",\n  \"package\":") }
         }
     }
 }

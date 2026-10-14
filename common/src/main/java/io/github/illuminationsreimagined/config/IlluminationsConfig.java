@@ -24,7 +24,7 @@ import com.google.gson.JsonParseException;
 import io.github.illuminationsreimagined.IlluminationsReimagined;
 import io.github.illuminationsreimagined.platform.Services;
 import io.github.illuminationsreimagined.world.BiomeGroup;
-import net.minecraft.resources.Identifier;
+import io.github.illuminationsreimagined.compat.Compat;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
@@ -91,7 +91,7 @@ public final class IlluminationsConfig {
      * default, so effects appear wherever their biome or block rules allow, as in the original mod.
      */
     public List<String> disabledDimensions = new ArrayList<>();
-    private transient Set<Identifier> disabledDimensionIds = Set.of();
+    private transient Set<String> disabledDimensionIds = Set.of();
     /**
      * Never overwrite the file: it was written by a newer version of the mod (its settings are used as far as this version
      * understands them, but rewriting it would drop the rest), or it could not be read nor backed up.
@@ -204,15 +204,16 @@ public final class IlluminationsConfig {
 
     /** False when the user switched effects off for this level's dimension. */
     public boolean isDimensionEnabled(Level level) {
-        return !this.disabledDimensionIds.contains(level.dimension().identifier());
+        return !this.disabledDimensionIds.contains(Compat.dimensionId(level));
     }
 
-    public boolean isDimensionEnabled(Identifier dimension) {
+    /** {@code dimension} is a dimension ID such as {@code minecraft:the_end}. */
+    public boolean isDimensionEnabled(String dimension) {
         return !this.disabledDimensionIds.contains(dimension);
     }
 
-    public void setDimensionEnabled(Identifier dimension, boolean enabled) {
-        String id = dimension.toString();
+    public void setDimensionEnabled(String dimension, boolean enabled) {
+        String id = dimension;
         this.disabledDimensions.remove(id);
         if (!enabled) {
             this.disabledDimensions.add(id);
@@ -349,16 +350,16 @@ public final class IlluminationsConfig {
         // Keep valid, distinct dimension IDs in their normal form ("the_end" becomes "minecraft:the_end").
         this.disabledDimensionIds = parseDimensions(this.disabledDimensions);
         List<String> dimensions = new ArrayList<>();
-        this.disabledDimensionIds.forEach(id -> dimensions.add(id.toString()));
+        dimensions.addAll(this.disabledDimensionIds);
         this.disabledDimensions = dimensions;
     }
 
     /** The valid IDs in the list, in order and without duplicates; anything unparseable is dropped. */
-    private static Set<Identifier> parseDimensions(List<String> ids) {
-        Set<Identifier> parsed = new LinkedHashSet<>();
+    private static Set<String> parseDimensions(List<String> ids) {
+        Set<String> parsed = new LinkedHashSet<>();
         if (ids != null) {
             for (String id : ids) {
-                Identifier identifier = id == null ? null : Identifier.tryParse(id.trim());
+                String identifier = id == null ? null : Compat.normalizeId(id);
                 if (identifier != null) {
                     parsed.add(identifier);
                 }

@@ -51,6 +51,7 @@ import java.nio.file.Path;
 public class ShowcaseClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        TestAudio.mute(context);
         if (!Boolean.getBoolean("illuminations_reimagined.showcase")) {
             return;
         }

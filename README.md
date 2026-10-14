@@ -32,8 +32,10 @@ It works on any server, including vanilla servers, and nothing needs to be insta
 |---|---|---|---|---|
 | 26.3 | ≥ 0.19.5 | 0.161.0+26.3 | 26.3.0.43-beta | 66 (built with 26.3-66.0.9) |
 | 26.2 | ≥ 0.19.5 | 0.161.0+26.2 | 26.2.0.88 | 65 (built with 26.2-65.1.3) |
+| 1.21.1 | ≥ 0.15.11 | 0.101.2+1.21.1 or newer | 21.1.256 | 52 (built with 1.21.1-52.1.16) |
+| 1.20.1 | ≥ 0.14.21 | 0.83.0+1.20.1 or newer | 47.1.106 | 47 (built with 1.20.1-47.4.26) |
 
-Java 25 is required, as for Minecraft 26.x itself.
+Each build needs the same Java as its Minecraft version: Java 25 for 26.x, Java 21 for 1.21.1, Java 17 for 1.20.1.
 
 ## Configuration
 
@@ -79,12 +81,15 @@ blinking, movement and lifetime, and the default settings for each biome.
 ## Building
 
 ```bash
-./gradlew build            # Minecraft 26.3 (default)
-./gradlew build -Pmc=26.2  # Minecraft 26.2
+./gradlew build              # Minecraft 26.3 (default)
+./gradlew build -Pmc=26.2    # Minecraft 26.2
+./gradlew build -Pmc=1.21.1  # Minecraft 1.21.1
+./gradlew build -Pmc=1.20.1  # Minecraft 1.20.1
 ```
 
-Jars are written to `fabric/build/libs/`, `neoforge/build/libs/` and `forge/build/libs/`. Version-specific
-dependency versions live in `versions/<mc>.properties`.
+Jars are written to `fabric/build/libs/`, `neoforge/build/libs/` and `forge/build/libs/` (26.x), and to
+`<loader>/build/mc21/libs/` and `<loader>/build/mc20/libs/` for 1.21.1 and 1.20.1. Version-specific dependency
+versions live in `versions/<mc>.properties`.
 
 ## Licensing
 

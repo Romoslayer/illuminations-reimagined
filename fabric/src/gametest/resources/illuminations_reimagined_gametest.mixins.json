@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.illuminationsreimagined.fabric.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BackgroundWindowMixin",
+    "NoMouseGrabMixin",
+    "NoShowWindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

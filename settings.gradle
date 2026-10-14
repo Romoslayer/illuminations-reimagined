@@ -2,16 +2,18 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         mavenCentral()
-        exclusiveContent {
-            forRepository {
-                maven {
-                    name = 'Fabric'
-                    url = uri('https://maven.fabricmc.net')
-                }
-            }
-            filter {
-                includeGroupAndSubgroups('net.fabricmc')
-            }
+        // Not "exclusiveContent": that would forbid the buildscript repositories fabric/ needs to pick its Loom.
+        maven {
+            name = 'Fabric'
+            url = uri('https://maven.fabricmc.net')
+        }
+        maven {
+            name = 'NeoForged'
+            url = uri('https://maven.neoforged.net/releases')
+        }
+        maven {
+            name = 'Forge'
+            url = uri('https://maven.minecraftforge.net/')
         }
     }
 }
@@ -23,20 +25,28 @@ plugins {
 // Select the Minecraft version to build against with -Pmc=<version> (default: newest supported).
 // Every supported version has a properties file in versions/ holding the version-specific
 // dependency coordinates; those values are injected into every project as extra properties.
-def supportedVersions = ['26.3', '26.2']
+// Minecraft 26.x, 1.21.x and 1.20.x are different API generations (mc26, mc21, mc20): code that differs between them
+// lives in common-<generation>/ and <loader>/src/<generation>/.
+def supportedVersions = ['26.3', '26.2', '1.21.1', '1.20.1']
 def mc = providers.gradleProperty('mc').getOrElse(supportedVersions[0])
 if (!supportedVersions.contains(mc)) {
     throw new GradleException("Unsupported Minecraft version '${mc}'. Supported: ${supportedVersions.join(', ')}")
 }
+def generation = mc.startsWith('26') ? 'mc26' : (mc.startsWith('1.21') ? 'mc21' : 'mc20')
 def versionProps = new Properties()
 file("versions/${mc}.properties").withInputStream { versionProps.load(it) }
 gradle.beforeProject { Project p ->
     versionProps.each { k, v -> p.ext.set(k as String, v) }
+    p.ext.set('generation', generation)
 }
 
 rootProject.name = 'Illuminations Reimagined'
 includeBuild('build-logic')
-include('common')
+// The common project only hosts the unit tests and IDE support (built against vanilla 26.x); the loaders compile the
+// shared sources themselves.
+if (generation == 'mc26') {
+    include('common')
+}
 include('fabric')
 include('neoforge')
 include('forge')

@@ -18,6 +18,7 @@
  */
 package io.github.illuminationsreimagined.spawn;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import io.github.illuminationsreimagined.IlluminationsReimagined;
 import io.github.illuminationsreimagined.config.IlluminationsConfig;
 import io.github.illuminationsreimagined.config.SpawnRate;
@@ -90,7 +91,7 @@ public final class AmbientSpawner {
             ParticleTracker.clear();
             lastLevel = new WeakReference<>(level);
         }
-        if (level == null || minecraft.isPaused() || !level.tickRateManager().runsNormally()) {
+        if (level == null || minecraft.isPaused() || !Compat.runsNormally(level)) {
             return;
         }
         // Mirror the particle engine, which only ticks under the same conditions.
@@ -124,7 +125,7 @@ public final class AmbientSpawner {
         POS.set(Mth.floor(sample.getX() + RANDOM.nextGaussian() * 50.0),
                 Mth.floor(sample.getY() + RANDOM.nextGaussian() * 25.0),
                 Mth.floor(sample.getZ() + RANDOM.nextGaussian() * 50.0));
-        if (POS.getY() >= level.getMinY() && POS.getY() < level.getMaxY() && level.isLoaded(POS)) {
+        if (POS.getY() >= Compat.minY(level) && POS.getY() < Compat.maxY(level) && level.isLoaded(POS)) {
             spawnAt(level, config);
         }
         if (PROFILE) {
@@ -210,7 +211,7 @@ public final class AmbientSpawner {
         PROBE.set(POS);
         while (level.getBlockState(PROBE).isAir()) {
             PROBE.move(0, 1, 0);
-            if (PROBE.getY() >= level.getMaxY()) {
+            if (PROBE.getY() >= Compat.maxY(level)) {
                 return;
             }
         }

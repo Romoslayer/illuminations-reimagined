@@ -18,6 +18,7 @@
  */
 package io.github.illuminationsreimagined.spawn;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import io.github.illuminationsreimagined.config.IlluminationsConfig;
 import io.github.illuminationsreimagined.particle.ParticleKind;
 import io.github.illuminationsreimagined.particle.ParticleTracker;
@@ -29,7 +30,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -64,7 +64,7 @@ public final class HalloweenSpirits {
             return;
         }
         IlluminationsConfig config = IlluminationsConfig.get();
-        if (config.halloweenSpirits.fromUndeadDeaths && entity.typeHolder().is(EntityTypeTags.UNDEAD)
+        if (config.halloweenSpirits.fromUndeadDeaths && Compat.isUndead(entity)
                 && level.getRandom().nextInt(5) == 0 && active(level, config)
                 && spawnPoltergeist(level, entity.getX(), entity.getEyeY(), entity.getZ())) {
             level.playLocalSound(entity.getX(), entity.getEyeY(), entity.getZ(), SoundEvents.VEX_CHARGE, SoundSource.AMBIENT, 1.0F, 0.8F, false);

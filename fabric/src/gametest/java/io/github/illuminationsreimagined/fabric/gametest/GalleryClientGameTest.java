@@ -65,6 +65,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        TestAudio.mute(context);
         if (!Boolean.getBoolean("illuminations_reimagined.gallery")) {
             return;
         }

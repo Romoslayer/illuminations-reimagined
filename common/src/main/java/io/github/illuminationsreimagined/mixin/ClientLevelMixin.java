@@ -25,7 +25,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientLevelMixin {
     @Inject(method = "doAnimateTick", at = @At("TAIL"))
     private void illuminations_reimagined$animateTick(int xt, int yt, int zt, int r, RandomSource animateRandom,
-                                                      @Nullable Block markerParticleTarget, BlockPos.MutableBlockPos pos, CallbackInfo ci) {
+                                                      Block markerParticleTarget, BlockPos.MutableBlockPos pos, CallbackInfo ci) {
         ClientLevel level = (ClientLevel) (Object) this;
         BlockAmbience.onAnimateTick(level, pos, level.getBlockState(pos), animateRandom);
         AmbientSpawner.onAnimateTick(level, pos);

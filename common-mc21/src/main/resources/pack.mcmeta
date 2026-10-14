@@ -1,0 +1,6 @@
+{
+    "pack": {
+        "description": "${mod_name}",
+        "pack_format": ${forge_pack_format}
+    }
+}

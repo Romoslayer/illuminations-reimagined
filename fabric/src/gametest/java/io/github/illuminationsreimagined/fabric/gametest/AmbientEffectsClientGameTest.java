@@ -65,6 +65,7 @@ import java.util.Map;
 public class AmbientEffectsClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        TestAudio.mute(context);
         testConfigScreens(context);
 
         // Make every effect frequent so the test is fast and deterministic enough.
@@ -250,7 +251,7 @@ public class AmbientEffectsClientGameTest implements FabricClientGameTest {
             // The earlier break test removed the chorus flower; put it back as a steady source (petals, crystals and lantern
             // wisps spawn by day too).
             world.getServer().runCommand(String.format("setblock %d %d %d chorus_flower", x - 6, y, z + 4));
-            Identifier overworld = Level.OVERWORLD.identifier();
+            String overworld = Level.OVERWORLD.identifier().toString();
             testSwitchOff(context, x, y, z, "the master switch", false,
                     () -> IlluminationsConfig.get().enabled = false, () -> IlluminationsConfig.get().enabled = true);
             testSwitchOff(context, x, y, z, "the Overworld's switch", false,

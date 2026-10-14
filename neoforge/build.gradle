@@ -1,53 +1,108 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.neoforged.moddev'
 }
 
-// Dev-only visual check (never in the release jar): -PspiritPreview with -PquickPlayWorld screenshots the spirits.
-sourceSets {
-    devpreview {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+// ModDevGradle has two plugins: the normal one for 1.20.2 and newer, and "legacyforge" for the 1.20.1-era loaders,
+// which still remap to SRG names. NeoForge 1.20.1 (a fork of Forge 47) is built with the latter.
+apply plugin: generation == 'mc20' ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
+
+// -PdevTest (1.21.1 / 1.20.1): the in-game dev test in devtest/, run in the background (no focus, no mouse capture). Its
+// code and mixins are compiled in only for that run: build release jars without it.
+def devTest = project.hasProperty('devTest') && generation != 'mc26'
+def runDirectory = file(generation == 'mc26' ? 'runs/client' : "runs/client-${generation}")
+
+def configureClientRun = { run ->
+    run.client()
+    run.gameDirectory = runDirectory
+    // Optional: -PquickPlayWorld=<save name> joins that singleplayer world straight away (smoke testing).
+    if (project.hasProperty('quickPlayWorld')) {
+        run.programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlayWorld').toString())
+        run.systemProperty('illuminations_reimagined.debugCounts', 'true')
+    }
+    if (project.hasProperty('spiritPreview')) {
+        run.programArguments.addAll('--width', generation == 'mc26' ? '1920' : '1280', '--height', generation == 'mc26' ? '1080' : '720')
+        run.systemProperty('illuminations_reimagined.spiritPreview', 'true')
+        run.systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+    }
+    if (devTest) {
+        run.programArguments.addAll('--mixin.config', "${mod_id}.devtest.mixins.json", '--width', '1280', '--height', '720')
+        run.systemProperty('illuminations_reimagined.devTest', 'true')
+        run.systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
     }
 }
 
-neoForge {
-    version = neoforge_version
-    // Automatically enable NeoForge AccessTransformers if the file exists
-    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
-    if (at.exists()) {
-        accessTransformers.from(at.absolutePath)
-    }
-    runs {
-        configureEach {
-            ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
-        }
-        client {
-            client()
-            gameDirectory = this.mkdir(this.file('runs/client'))
-            // Optional: -PquickPlayWorld=<save name> joins that singleplayer world straight away (smoke testing).
-            if (project.hasProperty('quickPlayWorld')) {
-                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlayWorld').toString())
-                systemProperty('illuminations_reimagined.debugCounts', 'true')
-            }
-            if (project.hasProperty('spiritPreview')) {
-                programArguments.addAll('--width', '1920', '--height', '1080')
-                systemProperty('illuminations_reimagined.spiritPreview', 'true')
-                systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
-            }
-        }
-        // Client-only mod: no server or data runs.
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-            if (project.hasProperty('spiritPreview')) {
-                sourceSet sourceSets.devpreview
-            }
+if (generation == 'mc26') {
+    // Dev-only visual check (never in the release jar): -PspiritPreview with -PquickPlayWorld screenshots the spirits.
+    sourceSets {
+        devpreview {
+            compileClasspath += sourceSets.main.output
+            runtimeClasspath += sourceSets.main.output
         }
     }
 }
-neoForge.addModdingDependenciesTo(sourceSets.devpreview)
+
+if (generation == 'mc20') {
+    java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    legacyForge {
+        // "forgeVersion" would be MinecraftForge; NeoForge 1.20.1 is its own coordinate.
+        enable {
+            neoForgeVersion = neoforge_version
+        }
+        runs {
+            client {
+                configureClientRun(it)
+            }
+        }
+        mods {
+            "${mod_id}" {
+                sourceSet sourceSets.main
+            }
+        }
+    }
+    // 1.20.1 runs on SRG names, so the mixins need a refmap.
+    mixin {
+        add sourceSets.main, "${mod_id}.refmap.json"
+        config "${mod_id}.mixins.json"
+    }
+    dependencies {
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    }
+    jar {
+        manifest {
+            attributes 'MixinConfigs': "${mod_id}.mixins.json"
+        }
+    }
+} else {
+    neoForge {
+        version = neoforge_version
+        runs {
+            configureEach {
+                ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
+            }
+            client {
+                configureClientRun(it)
+            }
+            // Client-only mod: no server or data runs.
+        }
+        mods {
+            "${mod_id}" {
+                sourceSet sourceSets.main
+                if (generation == 'mc26' && project.hasProperty('spiritPreview')) {
+                    sourceSet sourceSets.devpreview
+                }
+            }
+        }
+    }
+    if (generation == 'mc26') {
+        neoForge.addModdingDependenciesTo(sourceSets.devpreview)
+    }
+}
+
+// Dev-only background-test code for the older generations, compiled in only for test runs.
+if (devTest) {
+    sourceSets.main.java.srcDir rootProject.file("devtest/${generation}/java")
+    sourceSets.main.resources.srcDir rootProject.file('devtest/resources')
+}
 
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
@@ -58,12 +113,12 @@ def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', Strin
         }
     }
 }
-sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
-        configurations.named(variant) {
-            attributes {
-                attribute(loaderAttribute, 'neoforge')
-            }
+
+// 1.20.1 runs on SRG names: the mixin config points at the refmap the mixin processor writes.
+if (generation == 'mc20') {
+    processResources {
+        filesMatching("${mod_id}.mixins.json") {
+            filter { it.replace('"package":', "\"refmap\": \"${mod_id}.refmap.json\",\n  \"package\":") }
         }
     }
 }
