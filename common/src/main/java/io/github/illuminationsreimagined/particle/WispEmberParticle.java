@@ -18,8 +18,8 @@
  */
 package io.github.illuminationsreimagined.particle;
 
+import io.github.illuminationsreimagined.util.MathUtil;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.util.Mth;
 
 /**
  * A spark in a spirit's trail. Behaviour follows the original Illuminations wisp trail: it starts in the spirit's
@@ -64,9 +64,9 @@ public class WispEmberParticle extends AmbientParticle {
             this.remove();
             return;
         }
-        this.rCol = Mth.clamp(this.rCol + this.redStep, 0.0F, 1.0F);
-        this.gCol = Mth.clamp(this.gCol + this.greenStep, 0.0F, 1.0F);
-        this.bCol = Mth.clamp(this.bCol + this.blueStep, 0.0F, 1.0F);
+        this.rCol = MathUtil.clamp(this.rCol + this.redStep, 0.0F, 1.0F);
+        this.gCol = MathUtil.clamp(this.gCol + this.greenStep, 0.0F, 1.0F);
+        this.bCol = MathUtil.clamp(this.bCol + this.blueStep, 0.0F, 1.0F);
         this.yd -= 0.001;
         this.quadSize = Math.max(0.0F, this.quadSize - 0.005F);
         this.move(0.0, this.yd, 0.0);

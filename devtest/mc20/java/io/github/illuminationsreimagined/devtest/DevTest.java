@@ -33,6 +33,7 @@ import io.github.illuminationsreimagined.particle.WillOWispParticle;
 import io.github.illuminationsreimagined.world.BiomeGroup;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -54,6 +55,8 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 /**
@@ -75,6 +78,8 @@ public final class DevTest {
     private static final int QUIT = CONFIG + 25;
 
     private static boolean worldRequested;
+    /** The loader's config-screen API found by {@link #loaderConfigScreen}, or null on Fabric. */
+    private static String configHook;
     private static int ticksInWorld;
     private static BlockPos origin;
     private static final Map<ParticleKind, Integer> MAX_SEEN = new EnumMap<>(ParticleKind.class);
@@ -126,7 +131,14 @@ public final class DevTest {
                 grab(client, "effects_" + since / 15 + ".png");
             }
         } else if (ticksInWorld == CONFIG) {
-            client.setScreen(new IlluminationsConfigScreen(null));
+            Screen screen = loaderConfigScreen(client);
+            if (configHook != null) {
+                check(screen instanceof IlluminationsConfigScreen, "the Mods list's Config button opens the settings screen ("
+                        + configHook + ")");
+            } else {
+                IlluminationsReimagined.LOGGER.info("[devtest] no loader config hook here (Fabric: Mod Menu is not in dev runs)");
+            }
+            client.setScreen(screen != null ? screen : new IlluminationsConfigScreen(null));
         } else if (ticksInWorld == CONFIG + 10) {
             grab(client, "config_screen.png");
         } else if (ticksInWorld == QUIT) {
@@ -134,6 +146,51 @@ public final class DevTest {
             client.setScreen(null);
             client.stop();
         }
+    }
+
+    /**
+     * The settings screen as the loader's Mods list opens it (its Config button), found by reflection because this test
+     * is shared by every loader: Forge 47 (Forge and NeoForge 1.20.1) and Forge 52 use {@code ConfigScreenHandler},
+     * NeoForge 21 uses {@code IConfigScreenFactory}. Null on Fabric, whose button belongs to Mod Menu (not in dev runs).
+     */
+    private static Screen loaderConfigScreen(Minecraft client) {
+        try {
+            Class<?> modList = Class.forName("net.minecraftforge.fml.ModList");
+            configHook = "ConfigScreenHandler";
+            Object container = ((Optional<?>) modList.getMethod("getModContainerById", String.class)
+                    .invoke(modList.getMethod("get").invoke(null), IlluminationsReimagined.MOD_ID)).orElseThrow();
+            Object info = Class.forName("net.minecraftforge.fml.ModContainer").getMethod("getModInfo").invoke(container);
+            Optional<?> factory = (Optional<?>) Class.forName("net.minecraftforge.client.ConfigScreenHandler")
+                    .getMethod("getScreenFactoryFor", Class.forName("net.minecraftforge.forgespi.language.IModInfo")).invoke(null, info);
+            @SuppressWarnings("unchecked")
+            Screen screen = factory.map(f -> ((BiFunction<Minecraft, Screen, Screen>) f).apply(client, null)).orElse(null);
+            return screen;
+        } catch (ClassNotFoundException e) {
+            configHook = null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            IlluminationsReimagined.LOGGER.warn("[devtest] Forge config hook failed", e);
+            return null;
+        }
+        try {
+            Class<?> modList = Class.forName("net.neoforged.fml.ModList");
+            configHook = "IConfigScreenFactory";
+            Object container = ((Optional<?>) modList.getMethod("getModContainerById", String.class)
+                    .invoke(modList.getMethod("get").invoke(null), IlluminationsReimagined.MOD_ID)).orElseThrow();
+            Class<?> containerType = Class.forName("net.neoforged.fml.ModContainer");
+            Object info = containerType.getMethod("getModInfo").invoke(container);
+            Class<?> factoryType = Class.forName("net.neoforged.neoforge.client.gui.IConfigScreenFactory");
+            Optional<?> factory = (Optional<?>) factoryType.getMethod("getForMod",
+                    Class.forName("net.neoforged.neoforgespi.language.IModInfo")).invoke(null, info);
+            if (factory.isEmpty()) {
+                return null;
+            }
+            return (Screen) factoryType.getMethod("createScreen", containerType, Screen.class).invoke(factory.get(), container, null);
+        } catch (ClassNotFoundException e) {
+            configHook = null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            IlluminationsReimagined.LOGGER.warn("[devtest] NeoForge config hook failed", e);
+        }
+        return null;
     }
 
     private static void createWorld(Minecraft client) {

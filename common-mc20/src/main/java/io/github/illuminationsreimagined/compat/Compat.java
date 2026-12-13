@@ -106,6 +106,14 @@ public final class Compat {
         return SoundEvents.SOUL_ESCAPE;
     }
 
+    public static SoundEvent woodBreak() {
+        return SoundEvents.WOOD_BREAK;
+    }
+
+    public static SoundEvent soulSandBreak() {
+        return SoundEvents.SOUL_SAND_BREAK;
+    }
+
     /** False while the world is frozen with /tick freeze (particles do not tick then). */
     public static boolean runsNormally(Level level) {
         // 1.20.x has no /tick freeze.

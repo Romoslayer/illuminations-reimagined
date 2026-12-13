@@ -66,6 +66,9 @@ public class AmbientEffectsClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         TestAudio.mute(context);
+        if (Boolean.getBoolean("illuminations_reimagined.lanHost")) {
+            return; // a LAN host run (-PlanHost) only hosts
+        }
         testConfigScreens(context);
 
         // Make every effect frequent so the test is fast and deterministic enough.
@@ -278,6 +281,9 @@ public class AmbientEffectsClientGameTest implements FabricClientGameTest {
                                       Runnable off, Runnable on) {
         List<AmbientParticle> live = context.computeOnClient(c -> {
             List<AmbientParticle> spawned = new ArrayList<>();
+            // The scene's jack o'lanterns and skulls can fill the per-spirit cap with natural spirits; make room for these.
+            int spiritCap = IlluminationsConfig.get().halloweenSpirits.maxCount;
+            IlluminationsConfig.get().halloweenSpirits.maxCount = spiritCap + 2;
             for (AmbientParticle particle : new AmbientParticle[]{
                     new WillOWispParticle(c.level, x + 2.5, y + 3, z + 0.5),
                     new PumpkinSpiritParticle(c.level, x + 2.5, y + 3, z - 1.5),
@@ -290,6 +296,7 @@ public class AmbientEffectsClientGameTest implements FabricClientGameTest {
                     spawned.add(particle);
                 }
             }
+            IlluminationsConfig.get().halloweenSpirits.maxCount = spiritCap;
             return spawned;
         });
         context.waitTicks(5);

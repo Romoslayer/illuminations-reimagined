@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.1.1 — 2026-10-04 (Minecraft 26.2 / 26.3, Fabric + NeoForge; Forge added 2026-10-05; 1.21.1 and 1.20.1 added 2026-10-13)
+## 0.1.1 — 2026-10-04 (Minecraft 26.2 / 26.3, Fabric + NeoForge; Forge added 2026-10-05; 1.21.1 and 1.20.1 added 2026-10-13; 26.4 added 2026-12-12)
 
 ### Added
 - Forge builds for Minecraft 26.2 (Forge 65) and 26.3 (Forge 66), alongside Fabric and NeoForge, with the same
   effects, settings and config file. The settings screen opens from the Config button in Forge's Mods list.
 - Builds for Minecraft 1.21.1 and 1.20.1 on Fabric, NeoForge and Forge, with the same effects, behaviour,
   settings and config file as on 26.x, including the glow shader packs give the light effects.
+- Builds for Minecraft 26.4 on Fabric (Loader 0.20.0 or newer), NeoForge and Forge (Forge 67).
 
 ### Fixed
 - Meadows used the Mountains and Hills settings (vanilla also tags them as mountains); they now follow Plains and

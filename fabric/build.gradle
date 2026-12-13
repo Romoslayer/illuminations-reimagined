@@ -1,16 +1,17 @@
 // 26.x and the older versions need two different Looms, and they are different Gradle plugins: 26.x is not
 // obfuscated and uses the modern "net.fabricmc.fabric-loom" (Mojang names built in, nothing remapped); 1.21.1 and
 // 1.20.1 are obfuscated and need the legacy "fabric-loom" with official Mojang mappings and a remapped jar. A plugins
-// block cannot branch, so the version and id are picked here.
+// block cannot branch, so the version and id are picked here. 26.4 needs a newer Loom than 26.2/26.3 (1.18.2 cannot
+// read 26.4's version data); the released 26.2/26.3 builds keep the Loom they were built with.
 buildscript {
-    def mc = project.findProperty('mc') ?: '26.3'
+    def mc = project.findProperty('mc') ?: '26.4'
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
         mavenCentral()
         gradlePluginPortal()
     }
     dependencies {
-        classpath "net.fabricmc:fabric-loom:${mc.startsWith('26') ? '1.18.2' : '1.13.6'}"
+        classpath "net.fabricmc:fabric-loom:${mc == '26.4' ? '1.19.7' : (mc.startsWith('26') ? '1.18.2' : '1.13.6')}"
     }
 }
 
@@ -176,6 +177,10 @@ if (generation == 'mc26') {
         if (project.hasProperty('showcase')) {
             systemProperty('illuminations_reimagined.showcase', 'true')
             systemProperty('illuminations_reimagined.galleryDir', layout.buildDirectory.dir('gallery').get().asFile.absolutePath)
+        }
+        // -PlanHost opens a world to LAN on port 47213 for a second client to join (skips the main test).
+        if (project.hasProperty('lanHost')) {
+            systemProperty('illuminations_reimagined.lanHost', 'true')
         }
     }
 

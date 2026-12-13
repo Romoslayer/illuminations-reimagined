@@ -25,7 +25,7 @@ import io.github.illuminationsreimagined.IlluminationsReimagined;
 import io.github.illuminationsreimagined.platform.Services;
 import io.github.illuminationsreimagined.world.BiomeGroup;
 import io.github.illuminationsreimagined.compat.Compat;
-import net.minecraft.util.Mth;
+import io.github.illuminationsreimagined.util.MathUtil;
 import net.minecraft.world.level.Level;
 
 import java.io.IOException;
@@ -310,7 +310,7 @@ public final class IlluminationsConfig {
     /** Clamps every value into its valid range and fills anything missing with defaults. */
     public void sanitize() {
         this.configVersion = CURRENT_VERSION;
-        this.density = Mth.clamp(this.density, 0, MAX_DENSITY);
+        this.density = MathUtil.clamp(this.density, 0, MAX_DENSITY);
 
         if (this.fireflies == null) this.fireflies = new Fireflies();
         if (this.glowworms == null) this.glowworms = new Glowworms();
@@ -321,21 +321,21 @@ public final class IlluminationsConfig {
         if (this.prismarineCrystals == null) this.prismarineCrystals = new PrismarineCrystals();
         if (this.halloweenSpirits == null) this.halloweenSpirits = new HalloweenSpirits();
 
-        this.fireflies.maxCount = Mth.clamp(this.fireflies.maxCount, 0, MAX_FIREFLIES);
-        this.fireflies.coreBrightness = Mth.clamp(this.fireflies.coreBrightness, 0, 100);
+        this.fireflies.maxCount = MathUtil.clamp(this.fireflies.maxCount, 0, MAX_FIREFLIES);
+        this.fireflies.coreBrightness = MathUtil.clamp(this.fireflies.coreBrightness, 0, 100);
         if (this.fireflies.autumnColors == null) this.fireflies.autumnColors = SeasonalMode.DISABLED;
-        this.glowworms.maxCount = Mth.clamp(this.glowworms.maxCount, 0, MAX_GLOWWORMS);
-        this.plankton.maxCount = Mth.clamp(this.plankton.maxCount, 0, MAX_PLANKTON);
+        this.glowworms.maxCount = MathUtil.clamp(this.glowworms.maxCount, 0, MAX_GLOWWORMS);
+        this.plankton.maxCount = MathUtil.clamp(this.plankton.maxCount, 0, MAX_PLANKTON);
         if (this.eyesInTheDark.mode == null) this.eyesInTheDark.mode = SeasonalMode.SEASONAL;
         if (this.eyesInTheDark.rate == null) this.eyesInTheDark.rate = SpawnRate.MEDIUM;
-        this.eyesInTheDark.maxCount = Mth.clamp(this.eyesInTheDark.maxCount, 0, MAX_EYES);
+        this.eyesInTheDark.maxCount = MathUtil.clamp(this.eyesInTheDark.maxCount, 0, MAX_EYES);
         if (this.willOWisps.soulSandValleyRate == null) this.willOWisps.soulSandValleyRate = SpawnRate.MEDIUM;
-        this.willOWisps.maxCount = Mth.clamp(this.willOWisps.maxCount, 0, MAX_WISPS);
-        this.chorusPetals.multiplier = Mth.clamp(this.chorusPetals.multiplier, 0, 10);
-        this.chorusPetals.maxCount = Mth.clamp(this.chorusPetals.maxCount, 0, MAX_CHORUS_PETALS);
-        this.prismarineCrystals.maxCount = Mth.clamp(this.prismarineCrystals.maxCount, 0, MAX_PRISMARINE_CRYSTALS);
+        this.willOWisps.maxCount = MathUtil.clamp(this.willOWisps.maxCount, 0, MAX_WISPS);
+        this.chorusPetals.multiplier = MathUtil.clamp(this.chorusPetals.multiplier, 0, 10);
+        this.chorusPetals.maxCount = MathUtil.clamp(this.chorusPetals.maxCount, 0, MAX_CHORUS_PETALS);
+        this.prismarineCrystals.maxCount = MathUtil.clamp(this.prismarineCrystals.maxCount, 0, MAX_PRISMARINE_CRYSTALS);
         if (this.halloweenSpirits.mode == null) this.halloweenSpirits.mode = SeasonalMode.SEASONAL;
-        this.halloweenSpirits.maxCount = Mth.clamp(this.halloweenSpirits.maxCount, 0, MAX_HALLOWEEN_SPIRITS);
+        this.halloweenSpirits.maxCount = MathUtil.clamp(this.halloweenSpirits.maxCount, 0, MAX_HALLOWEEN_SPIRITS);
 
         Map<String, BiomeGroupSettings> groups = new LinkedHashMap<>();
         for (BiomeGroup group : BiomeGroup.values()) {

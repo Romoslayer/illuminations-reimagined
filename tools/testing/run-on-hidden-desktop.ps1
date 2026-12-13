@@ -1,6 +1,7 @@
 # Runs a command on a separate, invisible Windows desktop and waits for it. Windows opened there (the game, or any
 # error pop-up a mod shows) never appear on the user's screen, never take focus and can't capture the mouse.
-# Used to run production Minecraft clients for testing. Exit code: the command's, or 124 after the timeout (killed).
+# Used to run production Minecraft clients for testing, at below-normal priority. Exit code: the command's, or 124
+# after the timeout (killed).
 param(
     [string]$CommandLine,
     [string]$CommandFile,
@@ -42,7 +43,7 @@ public static class HiddenDesktop {
             si.lpDesktop = desktopName;
             PROCESS_INFORMATION pi;
             if (!CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, false,
-                    0x08000000 /* CREATE_NO_WINDOW */, IntPtr.Zero, cwd, ref si, out pi)) {
+                    0x08000000 /* CREATE_NO_WINDOW */ | 0x00004000 /* BELOW_NORMAL_PRIORITY_CLASS */, IntPtr.Zero, cwd, ref si, out pi)) {
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcess");
             }
             log("started pid " + pi.dwProcessId + " on hidden desktop '" + desktopName + "'");

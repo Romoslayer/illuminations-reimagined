@@ -92,6 +92,21 @@ public final class Compat {
         return SoundEvents.SOUL_ESCAPE.value();
     }
 
+    // Built from their IDs: 26.4 moved block sounds into sound sets (SoundEvents.WOOD_BREAK is gone), and the IDs are
+    // the same on every 26.x version. Playing a sound only needs its ID.
+    private static final SoundEvent WOOD_BREAK = SoundEvent.createVariableRangeEvent(
+            Identifier.fromNamespaceAndPath("minecraft", "block.wood.break"));
+    private static final SoundEvent SOUL_SAND_BREAK = SoundEvent.createVariableRangeEvent(
+            Identifier.fromNamespaceAndPath("minecraft", "block.soul_sand.break"));
+
+    public static SoundEvent woodBreak() {
+        return WOOD_BREAK;
+    }
+
+    public static SoundEvent soulSandBreak() {
+        return SOUL_SAND_BREAK;
+    }
+
     /** False while the world is frozen with /tick freeze (particles do not tick then). */
     public static boolean runsNormally(Level level) {
         return level.tickRateManager().runsNormally();

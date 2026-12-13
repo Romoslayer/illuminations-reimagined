@@ -19,24 +19,49 @@ package io.github.illuminationsreimagined.forge.devpreview.mixin;
 
 import com.mojang.blaze3d.platform.Window;
 import io.github.illuminationsreimagined.IlluminationsReimagined;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Dev test runs only: the game window must not take focus when it appears. GLFW versions (26.2) get the hint here;
- * SDL versions (26.3) read SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0 from the environment instead, so this may find nothing.
+ * Dev preview runs only: the game window is never shown and never takes focus (it still renders, and screenshots read
+ * the game's own framebuffer). Each hook exists on some versions only: SDL on 26.3 and 26.4, GLFW on 26.2.
  */
 @Mixin(Window.class)
 abstract class BackgroundWindowMixin {
-    // Vanilla's static createGlfwWindow, which Forge's window handler calls back into when its early window is off.
+    private static final long SDL_WINDOW_HIDDEN = 0x8L;
+
+    // 26.3: the window flags vanilla passes to SDL. 26.4 already creates it hidden and shows it later (see below).
+    @ModifyArg(method = "createWindow", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"), index = 3, require = 0)
+    private long illuminations$hiddenSdlWindow(long flags) {
+        IlluminationsReimagined.LOGGER.info("[background] game window is hidden and will not take focus");
+        return flags | SDL_WINDOW_HIDDEN;
+    }
+
+    // 26.4: the window is created hidden and shown from Minecraft's start-up through this method; skip it.
+    @Inject(method = "show", at = @At("HEAD"), cancellable = true, require = 0)
+    private void illuminations$stayHidden(CallbackInfo ci) {
+        IlluminationsReimagined.LOGGER.info("[background] game window stays hidden");
+        ci.cancel();
+    }
+
+    // 26.2 (GLFW): vanilla's static createGlfwWindow, which Forge's window handler calls back into when its early window
+    // is off. GLFW is called by reflection: 26.3 and 26.4 have no GLFW to compile against, and this never runs there.
     @Inject(method = "createGlfwWindow", at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow"), require = 0)
     private static void illuminations$noFocusOnShow(CallbackInfoReturnable<Long> cir) {
-        // Not focused when created, nor when shown.
-        GLFW.glfwWindowHint(GLFW.GLFW_FOCUSED, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
-        IlluminationsReimagined.LOGGER.info("[background] game window will not take focus");
+        // Never shown (GLFW_VISIBLE), not focused when created (GLFW_FOCUSED) nor when shown (GLFW_FOCUS_ON_SHOW).
+        try {
+            java.lang.reflect.Method hint = Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwWindowHint", int.class, int.class);
+            hint.invoke(null, 0x00020004, 0);
+            hint.invoke(null, 0x00020001, 0);
+            hint.invoke(null, 0x0002000C, 0);
+            IlluminationsReimagined.LOGGER.info("[background] game window is hidden and will not take focus");
+        } catch (ReflectiveOperationException e) {
+            IlluminationsReimagined.LOGGER.warn("[background] could not hide the game window", e);
+        }
     }
 }

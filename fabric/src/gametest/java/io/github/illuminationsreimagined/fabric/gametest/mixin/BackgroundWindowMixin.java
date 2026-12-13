@@ -23,22 +23,31 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Game-test client only: the game window is never shown and never takes focus (it still renders, and screenshots read
- * the game's own framebuffer). Each hook exists on one generation only: SDL on 26.3, GLFW on 26.2.
+ * the game's own framebuffer). Each hook exists on some versions only: SDL on 26.3 and 26.4, GLFW on 26.2.
  */
 @Mixin(Window.class)
 abstract class BackgroundWindowMixin {
     private static final long SDL_WINDOW_HIDDEN = 0x8L;
 
     // 26.3: the window flags vanilla passes to SDL (resizable, high pixel density). Nothing in vanilla shows it later.
+    // 26.4 already creates it hidden and shows it later (see below).
     @ModifyArg(method = "createWindow", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"), index = 3, require = 0)
     private long illuminations$hiddenSdlWindow(long flags) {
         IlluminationsReimagined.LOGGER.info("[background] game window is hidden and will not take focus");
         return flags | SDL_WINDOW_HIDDEN;
+    }
+
+    // 26.4: the window is created hidden and shown from Minecraft's start-up through this method; skip it.
+    @Inject(method = "show", at = @At("HEAD"), cancellable = true, require = 0)
+    private void illuminations$stayHidden(CallbackInfo ci) {
+        IlluminationsReimagined.LOGGER.info("[background] game window stays hidden");
+        ci.cancel();
     }
 
     // Vanilla's static createGlfwWindow, which the game-test client creates its window with on GLFW versions.

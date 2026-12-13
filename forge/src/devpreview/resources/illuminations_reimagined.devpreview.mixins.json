@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BackgroundWindowMixin",
-    "NoMouseGrabMixin"
+    "NoMouseGrabMixin",
+    "NoShowWindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

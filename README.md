@@ -30,6 +30,7 @@ It works on any server, including vanilla servers, and nothing needs to be insta
 
 | Minecraft | Fabric Loader | Fabric API | NeoForge | Forge |
 |---|---|---|---|---|
+| 26.4 | ≥ 0.20.0 | 0.169.3+26.4 | 26.4.0.25-beta | 67 (built with 26.4-67.0.4) |
 | 26.3 | ≥ 0.19.5 | 0.161.0+26.3 | 26.3.0.43-beta | 66 (built with 26.3-66.0.9) |
 | 26.2 | ≥ 0.19.5 | 0.161.0+26.2 | 26.2.0.88 | 65 (built with 26.2-65.1.3) |
 | 1.21.1 | ≥ 0.15.11 | 0.101.2+1.21.1 or newer | 21.1.256 | 52 (built with 1.21.1-52.1.16) |
@@ -81,7 +82,8 @@ blinking, movement and lifetime, and the default settings for each biome.
 ## Building
 
 ```bash
-./gradlew build              # Minecraft 26.3 (default)
+./gradlew build              # Minecraft 26.4 (default)
+./gradlew build -Pmc=26.3    # Minecraft 26.3
 ./gradlew build -Pmc=26.2    # Minecraft 26.2
 ./gradlew build -Pmc=1.21.1  # Minecraft 1.21.1
 ./gradlew build -Pmc=1.20.1  # Minecraft 1.20.1

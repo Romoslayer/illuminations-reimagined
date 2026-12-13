@@ -62,7 +62,7 @@ if (generation == 'mc20') {
             register('client') {
                 if (backgroundTestRun) {
                     args "--mixin.config=${mod_id}.devpreview.mixins.json"
-                    // SDL-based versions (26.3) read these instead of the GLFW hint the mixin sets.
+                    // Belt and braces: SDL versions (26.3, 26.4) never activate the window even if something shows it.
                     environment('SDL_WINDOW_ACTIVATE_WHEN_SHOWN', '0')
                     environment('SDL_WINDOW_ACTIVATE_WHEN_RAISED', '0')
                 }

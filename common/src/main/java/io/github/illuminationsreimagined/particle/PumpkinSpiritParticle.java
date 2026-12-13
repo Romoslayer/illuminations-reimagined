@@ -18,6 +18,7 @@
  */
 package io.github.illuminationsreimagined.particle;
 
+import io.github.illuminationsreimagined.compat.Compat;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -73,7 +74,7 @@ public class PumpkinSpiritParticle extends WanderingSpiritParticle {
 
     @Override
     protected SoundEvent[] deathSounds() {
-        return new SoundEvent[]{SoundEvents.VEX_DEATH, SoundEvents.WOOD_BREAK};
+        return new SoundEvent[]{SoundEvents.VEX_DEATH, Compat.woodBreak()};
     }
 
     @Override

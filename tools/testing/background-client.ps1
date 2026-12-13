@@ -27,6 +27,7 @@ function Hide-Offscreen([IntPtr]$h) {
 }
 $deadline = (Get-Date).AddMinutes($Minutes)
 $seen = @{}
+$lowered = @{}
 while ((Get-Date) -lt $deadline) {
     $procs = Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" | Where-Object {
         $_.CommandLine -match $Match -and
@@ -34,8 +35,15 @@ while ((Get-Date) -lt $deadline) {
     }
     foreach ($p in $procs) {
         $proc = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
-        if (-not $proc -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { continue }
+        if (-not $proc) { continue }
+        if (-not $lowered.ContainsKey($p.ProcessId)) {
+            # Test games run below normal priority, so they never slow down whatever else the user is doing.
+            try { $proc.PriorityClass = 'BelowNormal' } catch {}
+            $lowered[$p.ProcessId] = $true
+        }
+        # Read once: the process can exit between two reads, which leaves the handle empty.
         $h = $proc.MainWindowHandle
+        if (-not $h -or $h -eq [IntPtr]::Zero) { continue }
         if ([W]::GetForegroundWindow() -eq $h) {
             # Should not happen with SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0. Minimise once so activation goes back to the
             # previous window, and leave it minimised (restoring it could make it active again).
